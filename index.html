@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Schimbă-ți vocea</title>
+<title>Mesaj cu ton potrivit</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mu:#6b6a65;--ac:#5b4bdb;--bd:#e3e1db;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#222221;--tx:#f0efea;--mu:#9d9b94;--ac:#8d7fff;--bd:#383835}}
@@ -13,55 +13,35 @@ h1{font-size:1.5rem;margin:8px 0 4px}
 .sub{color:var(--mu);margin:0 0 16px;font-size:.92rem}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:1rem;margin:0 0 8px}
-button,input[type=file]{font:inherit;color:var(--tx)}
-button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;margin:4px 6px 4px 0}
-button.s{background:transparent;color:var(--tx);border:1px solid var(--bd)}
-button:disabled{opacity:.5}
-.info{color:var(--mu);font-size:.85rem;margin-top:6px;min-height:1.2em}
+button,input,select,textarea{font:inherit;color:var(--tx)}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;margin-top:10px}
+textarea,select{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:4px}
 label{display:block;font-size:.9rem;margin-top:8px}
 input[type=range]{width:100%;accent-color:var(--ac)}
-audio{width:100%;margin-top:10px}
+.info{color:var(--mu);font-size:.85rem;margin-top:6px;min-height:1.2em}
 .note{font-size:.8rem;color:var(--mu)}
 </style></head>
 <body><main>
-<h1>🎙️ Schimbă-ți vocea</h1>
-<p class="sub">Potrivește tonul și timbrul vocii tale cu o voce din fișierul tău. Totul rulează local, în browser.</p>
+<h1>🎙️ Mesaj cu ton potrivit</h1>
+<p class="sub">Scrii un mesaj, iar tonul vocii sintetice se potrivește cu o voce din fișierul tău.</p>
 
 <div class="card"><h2>1. Vocea țintă</h2>
 <input type="file" id="ref" accept="audio/*,video/*">
 <div class="info" id="refI">Alege un fișier cu vocea dorită (ideal 10–30 s, doar o persoană).</div></div>
 
-<div class="card"><h2>2. Vocea ta</h2>
-<button id="rec">🎤 Înregistrează</button>
-<div style="margin-top:6px"><input type="file" id="src" accept="audio/*,video/*"></div>
-<div class="info" id="srcI">Înregistrează sau încarcă un fișier cu vocea ta.</div></div>
-
-<div class="card"><h2>Sau scrie un mesaj</h2>
-<textarea id="txt" rows="3" placeholder="Scrie aici ce vrei să se spună…" style="width:100%;box-sizing:border-box;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px"></textarea>
-<label>Voce de bază<select id="vo" style="width:100%;font:inherit;padding:6px;margin-top:4px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px"></select></label>
-<label>Tipul vocii de bază<select id="bs" style="width:100%;font:inherit;padding:6px;margin-top:4px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px"><option value="120">Masculină (~120 Hz)</option><option value="200" selected>Feminină (~200 Hz)</option></select></label>
-<button id="say" style="margin-top:10px">🔊 Vorbește mesajul</button>
-<div class="info" id="sayI">Tonul se adaptează la vocea țintă. Timbrul nu poate fi aplicat, deoarece browserul nu dă acces la audio-ul sintetizat.</div></div>
-
-<div class="card"><h2>3. Transformă</h2>
+<div class="card"><h2>2. Mesajul</h2>
+<textarea id="txt" rows="3" placeholder="Scrie aici ce vrei să se spună…"></textarea>
+<label>Voce de bază<select id="vo"></select></label>
+<label>Tipul vocii de bază<select id="bs"><option value="120">Masculină (~120 Hz)</option><option value="200" selected>Feminină (~200 Hz)</option></select></label>
 <label>Potrivire ton: <b id="pv">100</b>%<input type="range" id="p" min="0" max="100" value="100"></label>
-<label>Potrivire timbru: <b id="tv">80</b>%<input type="range" id="t" min="0" max="100" value="80"></label>
-<button id="go" style="margin-top:12px">Transformă vocea</button>
-<div class="info" id="st"></div>
-<audio id="out" controls hidden></audio></div>
+<button id="say">🔊 Vorbește mesajul</button>
+<div class="info" id="sayI"></div></div>
 
-<p class="note">Nu este clonare neuronală: aplică o potrivire aproximativă a înălțimii și a spectrului vocal. Folosește doar voci ale persoanelor care și-au dat acordul.</p>
+<p class="note">Se potrivește doar înălțimea tonului, nu și timbrul. Folosește doar voci ale persoanelor care și-au dat acordul.</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let AC,ref=null,src=null,mr,chunks=[];
-const ctx=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
-const tick=()=>new Promise(r=>setTimeout(r,30));
-const st=m=>$('st').textContent=m;
-async function dec(b){return ctx().decodeAudioData(await b.arrayBuffer());}
-function lim(buf,sec){const d=buf.getChannelData(0);return d.subarray(0,Math.min(d.length,(sec*buf.sampleRate)|0));}
-const BF=[120,250,500,900,1400,2000,2800,4000,5800,8000];
-
+let AC,ref=null,vs=[];
 function f0(x,sr){
   const k=4,s=sr/k,m=Math.floor(x.length/k),d=new Float32Array(m);
   for(let i=0;i<m;i++){let a=0;for(let j=0;j<k;j++)a+=x[i*k+j];d[i]=a/k;}
@@ -78,78 +58,23 @@ function f0(x,sr){
   if(out.length<5)return null;
   out.sort((a,b)=>a-b);return out[out.length>>1];
 }
-function gz(x,p,N,w){
-  const c=2*Math.cos(w);let a=0,b=0;
-  for(let i=0;i<N;i++){const t=x[p+i]*(0.5-0.5*Math.cos(2*Math.PI*i/N))+c*a-b;b=a;a=t;}
-  return Math.sqrt(Math.max(0,a*a+b*b-c*a*b));
-}
-function bands(x,sr){
-  const N=2048,fr=[];for(let p=0;p+N<x.length;p+=N)fr.push(p);
-  const out=new Array(BF.length).fill(0);let n=0;
-  const step=Math.max(1,Math.floor(fr.length/150));
-  for(let q=0;q<fr.length;q+=step){
-    const p=fr[q];let e=0;for(let i=0;i<N;i+=8)e+=x[p+i]*x[p+i];
-    if(e/(N/8)<3e-5)continue;n++;
-    BF.forEach((f,i)=>{let v=0;for(const m of [.85,1,1.18])v+=gz(x,p,N,2*Math.PI*f*m/sr);out[i]+=v;});
-  }
-  return n?out.map(v=>v/n/3+1e-9):null;
-}
-function stretch(y,L){
-  const G=2048,Hs=512,ov=G-Hs;
-  const o=new Float32Array(L+G),wt=new Float32Array(L+G),win=new Float32Array(G);
-  for(let i=0;i<G;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/G);
-  const Ha=Hs*y.length/L;let prev=0;
-  for(let k=0;k*Hs<L;k++){
-    let p=Math.round(k*Ha);
-    if(k>0){const t=prev+Hs;let bd=-1e30,bp=p;
-      for(let d=-256;d<=256;d+=8){const c=p+d;
-        if(c<0||c+G>=y.length||t+ov>=y.length)continue;
-        let s=0;for(let i=0;i<ov;i+=4)s+=y[t+i]*y[c+i];
-        if(s>bd){bd=s;bp=c;}}
-      p=bp;}
-    if(p+G>y.length)break;
-    const op=k*Hs;
-    for(let i=0;i<G;i++){o[op+i]+=y[p+i]*win[i];wt[op+i]+=win[i];}
-    prev=p;
-  }
-  const r=new Float32Array(L);for(let i=0;i<L;i++)r[i]=o[i]/(wt[i]||1);return r;
-}
-function shift(x,r){
-  const n=Math.floor(x.length/r),y=new Float32Array(n);
-  for(let i=0;i<n;i++){const p=i*r,j=p|0,f=p-j;y[i]=x[j]*(1-f)+(x[j+1]||0)*f;}
-  return stretch(y,x.length);
-}
-async function eq(x,sr,g){
-  const oc=new OfflineAudioContext(1,x.length,sr),b=oc.createBuffer(1,x.length,sr);
-  b.copyToChannel(x,0);
-  const s=oc.createBufferSource();s.buffer=b;let n=s;
-  BF.forEach((f,i)=>{const q=oc.createBiquadFilter();q.type='peaking';q.frequency.value=f;q.Q.value=1.1;q.gain.value=g[i];n.connect(q);n=q;});
-  n.connect(oc.destination);s.start();
-  return (await oc.startRendering()).getChannelData(0);
-}
-function wav(x,sr){
-  const b=new ArrayBuffer(44+x.length*2),v=new DataView(b);
-  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
-  w(0,'RIFF');v.setUint32(4,36+x.length*2,true);w(8,'WAVEfmt ');
-  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
-  w(36,'data');v.setUint32(40,x.length*2,true);
-  for(let i=0;i<x.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32767,true);
-  return new Blob([b],{type:'audio/wav'});
-}
-async function load(file,which){
-  const i=$(which==='ref'?'refI':'srcI');i.textContent='Se încarcă…';
-  try{const b=await dec(file);
-    if(which==='ref')ref=b;else src=b;
-    i.textContent='Gata: '+b.duration.toFixed(1)+' s';
-  }catch(e){i.textContent='Nu am putut citi fișierul.';}
-}
-$('ref').onchange=e=>e.target.files[0]&&load(e.target.files[0],'ref');
-$('src').onchange=e=>e.target.files[0]&&load(e.target.files[0],'src');
+$('ref').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const i=$('refI');i.textContent='Se analizează…';
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const b=await AC.decodeAudioData(await f.arrayBuffer());
+    const d=b.getChannelData(0).subarray(0,Math.min(b.length,30*b.sampleRate|0));
+    ref=f0(d,b.sampleRate);
+    i.textContent=ref?'Gata: ton mediu ~'+Math.round(ref)+' Hz':'Nu am putut detecta tonul vocii.';
+  }catch(err){ref=null;i.textContent='Nu am putut citi fișierul.';}
+};
 $('p').oninput=e=>$('pv').textContent=e.target.value;
-$('t').oninput=e=>$('tv').textContent=e.target.value;
-let vs=[];
-function lv(){vs=speechSynthesis.getVoices();const s=$('vo');s.innerHTML='';vs.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name+' ('+v.lang+')';s.appendChild(o);});const ro=vs.findIndex(v=>v.lang.startsWith('ro'));if(ro>=0)s.value=ro;}
+function lv(){
+  vs=speechSynthesis.getVoices();const s=$('vo');s.innerHTML='';
+  vs.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name+' ('+v.lang+')';s.appendChild(o);});
+  const ro=vs.findIndex(v=>v.lang.startsWith('ro'));if(ro>=0)s.value=ro;
+}
 if('speechSynthesis' in window){lv();speechSynthesis.onvoiceschanged=lv;}
 $('say').onclick=()=>{
   const t=$('txt').value.trim(),i=$('sayI');
@@ -158,47 +83,7 @@ $('say').onclick=()=>{
   const u=new SpeechSynthesisUtterance(t),v=vs[$('vo').value];
   if(v){u.voice=v;u.lang=v.lang;}
   let msg='Fără voce țintă, folosesc tonul normal. ';
-  if(ref){ref._f=ref._f||f0(lim(ref,30),ref.sampleRate);
-    if(ref._f){u.pitch=Math.min(2,Math.max(.1,Math.pow(ref._f/(+$('bs').value),$('p').value/100)));msg='Ton țintă ~'+Math.round(ref._f)+' Hz. ';}}
+  if(ref){u.pitch=Math.min(2,Math.max(.1,Math.pow(ref/(+$('bs').value),$('p').value/100)));msg='Ton țintă ~'+Math.round(ref)+' Hz. ';}
   speechSynthesis.cancel();speechSynthesis.speak(u);i.textContent=msg+'Se redă…';
-};
-$('rec').onclick=async()=>{
-  if(mr&&mr.state==='recording'){mr.stop();return;}
-  try{
-    const s=await navigator.mediaDevices.getUserMedia({audio:true});
-    chunks=[];mr=new MediaRecorder(s);
-    mr.ondataavailable=e=>chunks.push(e.data);
-    mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());$('rec').textContent='🎤 Înregistrează';load(new Blob(chunks),'src');};
-    mr.start();$('rec').textContent='⏹ Oprește';
-    $('srcI').textContent='Se înregistrează…';
-  }catch(e){$('srcI').textContent='Microfonul nu e disponibil aici. Încarcă un fișier audio.';}
-};
-$('go').onclick=async()=>{
-  if(!ref||!src){st('Încarcă mai întâi vocea țintă și vocea ta.');return;}
-  $('go').disabled=true;st('Analizez vocile…');await tick();
-  try{
-    const sr=src.sampleRate;let x=Float32Array.from(lim(src,60));
-    const R=lim(ref,30),fr=f0(R,ref.sampleRate),fs=f0(x,sr);
-    const pa=$('p').value/100,ta=$('t').value/100;
-    if(fr&&fs&&pa>0){
-      const r=Math.min(2,Math.max(.5,Math.pow(fr/fs,pa)));
-      st('Ton: '+Math.round(fs)+' Hz → '+Math.round(fs*r)+' Hz. Procesez…');await tick();
-      x=shift(x,r);
-    }else st('Nu am putut detecta tonul, trec la timbru…');
-    await tick();
-    const br=bands(R,ref.sampleRate),bs=bands(x,sr);
-    if(br&&bs&&ta>0){
-      const L=Math.min(sr,ref.sampleRate)/2;
-      let g=br.map((v,i)=>20*Math.log10(v/bs[i]));
-      const m=g.reduce((a,b)=>a+b)/g.length;
-      g=g.map((v,i)=>BF[i]*1.18>L?0:Math.max(-12,Math.min(12,(v-m)*ta)));
-      x=Float32Array.from(await eq(x,sr,g));
-    }
-    let mx=0;for(let i=0;i<x.length;i++)mx=Math.max(mx,Math.abs(x[i]));
-    if(mx>0){const k=0.9/mx;for(let i=0;i<x.length;i++)x[i]*=k;}
-    const a=$('out');a.src=URL.createObjectURL(wav(x,sr));a.hidden=false;a.play().catch(()=>{});
-    st('Gata! Poți reasculta sau ajusta sliderele.');
-  }catch(e){st('Eroare: '+e.message);}
-  $('go').disabled=false;
 };
 </script></body></html>
