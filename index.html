@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mesaj cu ton potrivit</title>
+<title>Mesaj cu vocea din fișier</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mu:#6b6a65;--ac:#5b4bdb;--bd:#e3e1db;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#222221;--tx:#f0efea;--mu:#9d9b94;--ac:#8d7fff;--bd:#383835}}
@@ -14,30 +14,26 @@ h1{font-size:1.5rem;margin:8px 0 4px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:1rem;margin:0 0 8px}
 button,input,select,textarea{font:inherit;color:var(--tx)}
-button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;margin-top:10px}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;margin:10px 8px 0 0}
+button.s{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 textarea,select{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:4px}
 label{display:block;font-size:.9rem;margin-top:8px}
-input[type=range]{width:100%;accent-color:var(--ac)}
 .info{color:var(--mu);font-size:.85rem;margin-top:6px;min-height:1.2em}
-.note{font-size:.8rem;color:var(--mu)}
 </style></head>
 <body><main>
-<h1>🎙️ Mesaj cu ton potrivit</h1>
-<p class="sub">Scrii un mesaj, iar tonul vocii sintetice se potrivește cu o voce din fișierul tău.</p>
+<h1>🎙️ Mesaj cu vocea din fișier</h1>
+<p class="sub">Încarci un fișier cu o voce, scrii mesajul și îl asculți cu tonul acelei voci.</p>
 
-<div class="card"><h2>1. Vocea țintă</h2>
+<div class="card"><h2>1. Fișierul cu vocea</h2>
 <input type="file" id="ref" accept="audio/*,video/*">
-<div class="info" id="refI">Alege un fișier cu vocea dorită (ideal 10–30 s, doar o persoană).</div></div>
+<div class="info" id="refI">Ideal 10–30 s, doar o persoană care vorbește.</div></div>
 
 <div class="card"><h2>2. Mesajul</h2>
-<textarea id="txt" rows="3" placeholder="Scrie aici ce vrei să se spună…"></textarea>
+<textarea id="txt" rows="4" placeholder="Scrie aici ce vrei să se spună…"></textarea>
 <label>Voce de bază<select id="vo"></select></label>
-<label>Tipul vocii de bază<select id="bs"><option value="120">Masculină (~120 Hz)</option><option value="200" selected>Feminină (~200 Hz)</option></select></label>
-<label>Potrivire ton: <b id="pv">100</b>%<input type="range" id="p" min="0" max="100" value="100"></label>
-<button id="say">🔊 Vorbește mesajul</button>
-<div class="info" id="sayI"></div></div>
-
-<p class="note">Se potrivește doar înălțimea tonului, nu și timbrul. Folosește doar voci ale persoanelor care și-au dat acordul.</p>
+<label>Tipul vocii de bază<select id="bs"><option value="120">Masculină</option><option value="200" selected>Feminină</option></select></label>
+<button id="say">🔊 Vorbește</button><button id="stop" class="s">⏹ Oprește</button>
+<div class="info" id="info"></div></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -69,7 +65,6 @@ $('ref').onchange=async e=>{
     i.textContent=ref?'Gata: ton mediu ~'+Math.round(ref)+' Hz':'Nu am putut detecta tonul vocii.';
   }catch(err){ref=null;i.textContent='Nu am putut citi fișierul.';}
 };
-$('p').oninput=e=>$('pv').textContent=e.target.value;
 function lv(){
   vs=speechSynthesis.getVoices();const s=$('vo');s.innerHTML='';
   vs.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name+' ('+v.lang+')';s.appendChild(o);});
@@ -77,13 +72,15 @@ function lv(){
 }
 if('speechSynthesis' in window){lv();speechSynthesis.onvoiceschanged=lv;}
 $('say').onclick=()=>{
-  const t=$('txt').value.trim(),i=$('sayI');
+  const t=$('txt').value.trim(),i=$('info');
   if(!('speechSynthesis' in window)){i.textContent='Browserul nu suportă sinteza vocală.';return;}
   if(!t){i.textContent='Scrie un mesaj.';return;}
+  if(!ref){i.textContent='Încarcă mai întâi fișierul cu vocea.';return;}
   const u=new SpeechSynthesisUtterance(t),v=vs[$('vo').value];
   if(v){u.voice=v;u.lang=v.lang;}
-  let msg='Fără voce țintă, folosesc tonul normal. ';
-  if(ref){u.pitch=Math.min(2,Math.max(.1,Math.pow(ref/(+$('bs').value),$('p').value/100)));msg='Ton țintă ~'+Math.round(ref)+' Hz. ';}
-  speechSynthesis.cancel();speechSynthesis.speak(u);i.textContent=msg+'Se redă…';
+  u.pitch=Math.min(2,Math.max(.1,ref/(+$('bs').value)));
+  u.onend=()=>i.textContent='';
+  speechSynthesis.cancel();speechSynthesis.speak(u);i.textContent='Se redă…';
 };
+$('stop').onclick=()=>{speechSynthesis.cancel();$('info').textContent='';};
 </script></body></html>
